@@ -64,7 +64,7 @@ export async function runCycle(chain: Chain, store: Store, g: Goal, now: number)
     g.lastDepositTs = Math.max(g.lastDepositTs, d.ts);
     const from = d.memo.includes(":") ? d.memo.split(":")[0].trim() : d.from;
     const memo = d.memo.includes(":") ? d.memo.split(":").slice(1).join(":").trim() : d.memo;
-    await record({ action: "gift", usdc: d.amount, from, memo }, { action: { type: "gift", usdc: d.amount, from: d.from, memo } }, d);
+    await record({ action: "gift", usdc: d.amount, from, memo }, { action: { type: "gift", usdc: d.amount, from: d.from, memo } }, { txId: d.txId, url: d.url ?? "" });
   }
 
   // 2. weekly auto-save

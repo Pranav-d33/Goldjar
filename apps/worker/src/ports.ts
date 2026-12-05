@@ -1,7 +1,7 @@
 import type { Swap } from "@goaljar/core";
 
 export type Balances = { hbar: number; usdc: number };
-export type Deposit = { from: string; token: "USDC" | "HBAR"; amount: number; memo: string; txId: string; ts: number };
+export type Deposit = { from: string; token: "USDC" | "HBAR"; amount: number; memo: string; txId: string; url?: string; ts: number };
 export type TxRef = { txId: string; url: string };
 
 /** Everything the agent does on Hedera. Sim and real implementations share this shape. */
