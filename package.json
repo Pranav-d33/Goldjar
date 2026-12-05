@@ -3,6 +3,8 @@
   "private": true,
   "packageManager": "pnpm@12.3.4",
   "scripts": {
-    "test": "pnpm -r test"
+    "test": "pnpm -r test",
+    "dev:worker": "pnpm --filter @goaljar/worker dev",
+    "dev:web": "pnpm --filter @goaljar/web dev"
   }
 }

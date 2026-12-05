@@ -3,3 +3,6 @@ node_modules/
 !.env.example
 dist/
 .next/
+apps/web/next-env.d.ts
+apps/worker/data/store.json
+*.tsbuildinfo

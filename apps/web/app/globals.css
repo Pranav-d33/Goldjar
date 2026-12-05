@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #f7f5f0;
+  --color-card: #ffffff;
+  --color-ink: #1d1c1a;
+  --color-muted: #6b6760;
+  --color-line: #e6e2d9;
+  --color-accent: #2f6b4f;
+  --color-accent-soft: #e3efe8;
+  --color-warn: #a4512b;
+  --color-warn-soft: #f6e6dc;
+  --color-hbar: #c58b2a;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #141413;
+    --color-card: #1e1d1b;
+    --color-ink: #f1eee7;
+    --color-muted: #a29d93;
+    --color-line: #33312d;
+    --color-accent: #6cc49a;
+    --color-accent-soft: #1f3329;
+    --color-warn: #e59a72;
+    --color-warn-soft: #3a261c;
+    --color-hbar: #e0ac4e;
+  }
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+}
+
+.card {
+  @apply rounded-2xl border border-line bg-card p-5 sm:p-6;
+}
+.btn {
+  @apply inline-flex items-center justify-center rounded-xl bg-accent px-5 py-3 font-medium text-white transition hover:opacity-90 disabled:opacity-50 dark:text-black;
+}
+.btn-ghost {
+  @apply inline-flex items-center justify-center rounded-xl border border-line px-4 py-2.5 text-sm font-medium transition hover:bg-line/50 disabled:opacity-50;
+}
+.input {
+  @apply w-full rounded-xl border border-line bg-bg px-4 py-3 text-base outline-none focus:border-accent;
+}
+.label {
+  @apply mb-1.5 block text-sm font-medium text-muted;
+}
