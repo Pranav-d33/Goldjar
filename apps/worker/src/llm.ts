@@ -49,13 +49,23 @@ export async function dipExtra(i: { price: number; avg7: number; vol7: number; w
   return Number.isFinite(n) ? n : 0;
 }
 
+/** Only trade decisions are worth rephrasing; gifts and savings must stay word-exact. */
+const REPHRASE = new Set<CycleRecord["action"]>(["buy_hbar", "sell_hbar", "wait"]);
+
+/** The LLM may reword, never change facts: every number in the template must survive. */
+export function keepsFacts(template: string, out: string): boolean {
+  const nums = template.match(/\d+(?:\.\d+)?/g) ?? [];
+  return out.length < 240 && nums.every((n) => out.includes(n));
+}
+
 /** One plain sentence for the feed; the template is the fallback and the facts source. */
 export async function sentence(r: CycleRecord): Promise<string> {
   const fallback = explain(r);
+  if (!REPHRASE.has(r.action)) return fallback;
   const out = await ask(
     "Rewrite this savings-agent update as one short, friendly sentence for a non-crypto person. You are the agent; the reader is the saver, so their goal status is \"you're on track / ahead / behind\". Keep every number exactly. Only HBAR and USDC as crypto words. Reply with the sentence only.",
     fallback,
     80,
   );
-  return out && out.length < 240 ? out : fallback;
+  return out && keepsFacts(fallback, out) ? out : fallback;
 }
