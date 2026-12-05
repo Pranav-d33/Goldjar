@@ -1,20 +1,33 @@
 import { explain, type CycleRecord } from "@goaljar/core";
 
-const KEY = process.env.ANTHROPIC_API_KEY;
-const MODEL = process.env.LLM_MODEL ?? "claude-haiku-4-5-20251001";
+/**
+ * Any OpenAI-compatible chat endpoint. Groq is used if GROQ_API_KEY is set, else OpenRouter.
+ * No key means template sentences and dip extra = 0.
+ */
+const PROVIDER = process.env.GROQ_API_KEY
+  ? { key: process.env.GROQ_API_KEY, url: "https://api.groq.com/openai/v1/chat/completions", model: "llama-3.3-70b-versatile" }
+  : process.env.OPENROUTER_API_KEY
+    ? { key: process.env.OPENROUTER_API_KEY, url: "https://openrouter.ai/api/v1/chat/completions", model: "meta-llama/llama-3.3-70b-instruct" }
+    : null;
+const MODEL = process.env.LLM_MODEL ?? PROVIDER?.model;
 
 async function ask(system: string, user: string, maxTokens: number): Promise<string | null> {
-  if (!KEY) return null;
+  if (!PROVIDER) return null;
   try {
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
+    const res = await fetch(PROVIDER.url, {
       method: "POST",
       signal: AbortSignal.timeout(5000),
-      headers: { "x-api-key": KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] }),
+      headers: { authorization: `Bearer ${PROVIDER.key}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: maxTokens,
+        temperature: 0.2,
+        messages: [{ role: "system", content: system }, { role: "user", content: user }],
+      }),
     });
     if (!res.ok) return null;
-    const body = (await res.json()) as { content: { type: string; text?: string }[] };
-    return body.content.find((c) => c.type === "text")?.text?.trim() ?? null;
+    const body = (await res.json()) as { choices: { message: { content?: string } }[] };
+    return body.choices[0]?.message?.content?.trim() ?? null;
   } catch {
     return null;
   }
