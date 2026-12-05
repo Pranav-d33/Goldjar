@@ -43,7 +43,7 @@ export class EnsNames implements Names {
     const e = process.env;
     return new EnsNames(
       e.ENS_PARENT ?? "goaljar.eth",
-      e.ENS_PRIVATE_KEY as Hex,
+      (e.ENS_PRIVATE_KEY!.startsWith("0x") ? e.ENS_PRIVATE_KEY : `0x${e.ENS_PRIVATE_KEY}`) as Hex,
       e.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com",
       (e.ENS_PARENT_WRAPPED ?? "true") === "true",
       (e.ENS_NAME_WRAPPER ?? "0x0635513f179D50A207757E05759CbD106d7dFcE8") as Address,
