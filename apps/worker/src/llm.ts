@@ -5,9 +5,9 @@ import { explain, type CycleRecord } from "@goaljar/core";
  * No key means template sentences and dip extra = 0.
  */
 const PROVIDER = process.env.GROQ_API_KEY
-  ? { key: process.env.GROQ_API_KEY, url: "https://api.groq.com/openai/v1/chat/completions", model: "llama-3.3-70b-versatile" }
+  ? { key: process.env.GROQ_API_KEY, url: "https://api.groq.com/openai/v1/chat/completions", model: "openai/gpt-oss-20b" }
   : process.env.OPENROUTER_API_KEY
-    ? { key: process.env.OPENROUTER_API_KEY, url: "https://openrouter.ai/api/v1/chat/completions", model: "meta-llama/llama-3.3-70b-instruct" }
+    ? { key: process.env.OPENROUTER_API_KEY, url: "https://openrouter.ai/api/v1/chat/completions", model: "openai/gpt-oss-20b" }
     : null;
 const MODEL = process.env.LLM_MODEL ?? PROVIDER?.model;
 
@@ -20,7 +20,9 @@ async function ask(system: string, user: string, maxTokens: number): Promise<str
       headers: { authorization: `Bearer ${PROVIDER.key}`, "content-type": "application/json" },
       body: JSON.stringify({
         model: MODEL,
-        max_tokens: maxTokens,
+        // gpt-oss reasons before answering, so leave room for that and keep it short.
+        max_tokens: maxTokens + 400,
+        reasoning_effort: "low",
         temperature: 0.2,
         messages: [{ role: "system", content: system }, { role: "user", content: user }],
       }),
@@ -51,7 +53,7 @@ export async function dipExtra(i: { price: number; avg7: number; vol7: number; w
 export async function sentence(r: CycleRecord): Promise<string> {
   const fallback = explain(r);
   const out = await ask(
-    "Rewrite this savings-agent update as one short, friendly sentence for a non-crypto person. Keep every number exactly. Only HBAR and USDC as crypto words. Reply with the sentence only.",
+    "Rewrite this savings-agent update as one short, friendly sentence for a non-crypto person. You are the agent; the reader is the saver, so their goal status is \"you're on track / ahead / behind\". Keep every number exactly. Only HBAR and USDC as crypto words. Reply with the sentence only.",
     fallback,
     80,
   );
