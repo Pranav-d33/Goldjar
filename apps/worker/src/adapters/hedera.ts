@@ -172,6 +172,7 @@ export class HederaChain implements Chain {
   async depositsSince(account: string, sinceTs: number): Promise<Deposit[]> {
     type T = {
       transaction_id: string; consensus_timestamp: string; memo_base64: string; result: string;
+      nonce: number; parent_consensus_timestamp: string | null;
       transfers: { account: string; amount: number }[];
       token_transfers: { token_id: string; account: string; amount: number }[];
     };
@@ -188,6 +189,9 @@ export class HederaChain implements Chain {
       seen.add(t.transaction_id);
       const payer = t.transaction_id.split("-")[0];
       if (t.result !== "SUCCESS" || payer === account || payer === this.operator.id) continue;
+      // Child transfers of a contract call are our own swap legs (paid by the JSON-RPC relay),
+      // not gifts. A contributor's transfer is always top-level.
+      if (t.nonce > 0 || t.parent_consensus_timestamp) continue;
       const memo = Buffer.from(t.memo_base64 ?? "", "base64").toString("utf8");
       const ts = Math.round(Number(t.consensus_timestamp) * 1000);
       const tok = t.token_transfers?.find((x) => x.account === account && x.token_id === this.usdc.toString() && x.amount > 0);
