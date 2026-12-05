@@ -1,6 +1,6 @@
 import {
   decide, guard, simNow, status as goalStatus, weeklyAmount, weeksBetween, worstCase,
-  ALLOWED_PAIR, LOCK_WEEKS, WEEK_MS, isDip, type CycleRecord, type Status,
+  ALLOWED_PAIR, DUST_USDC, LOCK_WEEKS, MAX_SLIPPAGE, WEEK_MS, isDip, type CycleRecord, type Status,
 } from "@goaljar/core";
 import type { Chain } from "./ports";
 import type { FeedItem, Goal, Store } from "./store";
@@ -86,7 +86,12 @@ export async function runCycle(chain: Chain, store: Store, g: Goal, now: number)
   const plan = { glide: round(d.glide), extra: round(d.extra), target: round(d.target), actual: round(d.actual) };
 
   if (d.swap) {
-    const slippage = await chain.quoteSlippage(d.swap);
+    // Thin pool: halve the trade until it fits under the slippage cap. The guard still decides.
+    let slippage = await chain.quoteSlippage(d.swap);
+    for (let i = 0; i < 6 && slippage > MAX_SLIPPAGE && d.swap.usdc / 2 >= DUST_USDC; i++) {
+      d.swap = { ...d.swap, usdc: d.swap.usdc / 2 };
+      slippage = await chain.quoteSlippage(d.swap);
+    }
     const gr = guard(d.swap, {
       pair: ALLOWED_PAIR, quotedSlippage: slippage, jarValueUsdc: s.value, weeksLeft: s.weeksLeft,
       swapsThisCycle: 0, destination: g.jarAccount, jarAccount: g.jarAccount,

@@ -59,8 +59,10 @@ export class SimChain implements Chain {
     return { price: last.price, avg7 };
   }
 
+  /** Slippage grows with trade size; `depthUsdc` is the trade that costs 1%. */
+  depthUsdc = 50;
   async quoteSlippage(swap: Swap) {
-    return Math.min(0.009, swap.usdc / 50_000);
+    return (0.01 * swap.usdc) / this.depthUsdc;
   }
 
   async swap(jar: JarKeys, swap: Swap) {

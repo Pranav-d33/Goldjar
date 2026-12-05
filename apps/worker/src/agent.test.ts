@@ -43,4 +43,17 @@ describe("goal lifecycle on the sim chain", () => {
     await closeGoal(chain, store, g);
     expect(g.closed).toBe(true);
   });
+
+  it("splits a trade that would move a thin pool too much", async () => {
+    const chain = new SimChain();
+    chain.depthUsdc = 10; // 1% slippage at 10 USDC
+    const store = new Store(null);
+    const deadline = new Date(Date.now() + 16 * 7 * 864e5).toISOString().slice(0, 10);
+    const g = await createGoal(chain, new SimNames(), store, { label: "Bike", targetUsdc: 400, deadline, growth: "high", demo: true }, "");
+    chain.gift(g.jarAccount, "0.0.dad", 200, "Dad: go", g.createdAt + 1);
+    await runCycle(chain, store, g, g.createdAt + 10_000);
+    const buy = g.feed.find((f) => f.action === "buy_hbar");
+    expect(buy?.usdc).toBeLessThanOrEqual(10);
+    expect(buy?.usdc).toBeGreaterThan(5);
+  });
 });
