@@ -62,7 +62,8 @@ Tick **Demo speed** (on by default) to run one simulated week per real minute.
 
 ### Going live on testnet
 
-1. Fill `HEDERA_ACCOUNT_ID` / `HEDERA_PRIVATE_KEY` (ECDSA) in `.env`.
+1. Fill `HEDERA_ACCOUNT_ID` / `HEDERA_PRIVATE_KEY` in `.env`. The operator key can be ED25519 or
+   ECDSA; jar keys are always ECDSA because they sign the SaucerSwap EVM calls.
 2. `pnpm --filter @goaljar/worker check:hedera` — confirms the SaucerSwap HBAR/USDC route and slippage.
    Then `… check:hedera --swap` for one real 1 HBAR → USDC swap.
 3. Verify `SAUCER_ROUTER_ID`, `WHBAR_TOKEN_ID`, `USDC_TOKEN_ID` against SaucerSwap/Circle testnet docs.
@@ -78,9 +79,11 @@ Tick **Demo speed** (on by default) to run one simulated week per real minute.
 - If SaucerSwap testnet liquidity is too thin, the fallback is a small constant-product pool,
   stated here when used.
 
-## Proof (fill in after the live run)
+## Proof
 
-- Jar account: `0.0.…`
-- HCS topic: `0.0.…`
-- Sample swap tx: …
+- Liquidity check (Dec 5): SaucerSwap testnet HBAR/USDC route live, 0.47% slippage on 5 HBAR.
+  The testnet pool price (~0.003 USDC/HBAR) is not the market price; the backtest uses real prices.
+- First jar: [`0.0.11745045`](https://hashscan.io/testnet/account/0.0.11745045),
+  HCS topic [`0.0.11745046`](https://hashscan.io/testnet/topic/0.0.11745046)
+- First swap, 1 HBAR → USDC from the jar: [HashScan](https://hashscan.io/testnet/tx/0xcdcd2fd8020eab38a0e24ce660ec89b680ebab552f0a5b800cfb841e1e0c9616)
 - ENS name: `….goaljar.eth`

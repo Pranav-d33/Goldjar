@@ -7,7 +7,7 @@ export type TxRef = { txId: string; url: string };
 /** Everything the agent does on Hedera. Sim and real implementations share this shape. */
 export interface Chain {
   readonly mode: "sim" | "hedera";
-  createJar(label: string): Promise<{ account: string; topic: string; privateKey: string }>;
+  createJar(): Promise<{ account: string; topic: string; privateKey: string }>;
   balances(account: string): Promise<Balances>;
   /** USDC per HBAR now, plus the 7-day average. */
   price(): Promise<{ price: number; avg7: number }>;

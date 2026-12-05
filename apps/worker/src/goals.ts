@@ -38,7 +38,7 @@ export async function createGoal(chain: Chain, names: Names, store: Store, i: Cr
   let label = base;
   for (let n = 2; store.goals().some((g) => g.ensName.startsWith(`${label}.`)); n++) label = `${base}-${n}`;
 
-  const jar = await chain.createJar(i.label);
+  const jar = await chain.createJar();
   const id = randomUUID().slice(0, 8);
   const pretty = new Date(deadline).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   const ensName = await names.register(label, {

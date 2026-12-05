@@ -25,6 +25,10 @@ const ROUTER_ABI = [
 ];
 const ERC20_ABI = ["function approve(address spender, uint256 amount) returns (bool)"];
 
+/** Operator key may be ED25519 or ECDSA, DER or raw hex. Jar keys are always ECDSA. */
+export const parseKey = (k: string) =>
+  k.startsWith("302") ? PrivateKey.fromStringDer(k) : k.replace(/^0x/, "").length === 64 ? PrivateKey.fromStringECDSA(k) : PrivateKey.fromString(k);
+
 const evm = (id: string) => "0x" + AccountId.fromString(id).toSolidityAddress();
 const hashscan = (txId: string) => `https://hashscan.io/testnet/transaction/${txId}`;
 
@@ -44,7 +48,7 @@ export class HederaChain implements Chain {
 
   static async fromEnv() {
     const id = env("HEDERA_ACCOUNT_ID");
-    const key = PrivateKey.fromStringECDSA(env("HEDERA_PRIVATE_KEY"));
+    const key = parseKey(env("HEDERA_PRIVATE_KEY"));
     const client = Client.forTestnet().setOperator(id, key);
     const provider = new JsonRpcProvider(env("HEDERA_RPC_URL", "https://testnet.hashio.io/api"));
     const router = new Contract(evm(env("SAUCER_ROUTER_ID", "0.0.19264")), ROUTER_ABI, provider);
