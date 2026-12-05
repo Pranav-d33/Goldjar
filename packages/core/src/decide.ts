@@ -1,5 +1,8 @@
 import { LOCK_WEEKS, glideShare } from "./plan";
 
+/** Below this USDC value, leftover HBAR is ignored. */
+export const DUST_USDC = 0.01;
+
 export const REBALANCE_BAND = 0.05;
 export const MAX_DIP_EXTRA = 0.1;
 export const DIP_MIN_WEEKS = 4;
@@ -43,8 +46,10 @@ export function decide(i: CycleInputs): Decision {
   const actual = jarValue > 0 ? hbarValue / jarValue : 0;
 
   let swap: Swap | null = null;
-  if (jarValue > 0 && Math.abs(actual - target) > REBALANCE_BAND) {
-    const gap = Math.abs(actual - target) * jarValue;
+  // In the lock window any HBAR left over is sold, even inside the band.
+  const mustExit = i.weeksLeft <= LOCK_WEEKS && hbarValue >= DUST_USDC;
+  if (jarValue > 0 && (mustExit || Math.abs(actual - target) > REBALANCE_BAND)) {
+    const gap = mustExit ? hbarValue : Math.abs(actual - target) * jarValue;
     const usdc = Math.min(gap, MAX_SWAP_SHARE * jarValue);
     swap = { type: actual < target ? "buy_hbar" : "sell_hbar", usdc };
   }

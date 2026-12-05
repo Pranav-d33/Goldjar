@@ -17,6 +17,10 @@ describe("decide", () => {
     expect(d.target).toBe(0);
     expect(d.swap?.type).toBe("sell_hbar");
   });
+  it("sells a small remainder in the lock window", () => {
+    const d = decide({ ...base, weeksLeft: 2, hbar: 50, usdc: 390 }); // 10 USDC of HBAR, 2.5%
+    expect(d.swap).toEqual({ type: "sell_hbar", usdc: 10 });
+  });
   it("ignores LLM extra when not a dip", () => expect(decide({ ...base, llmExtra: 0.1 }).extra).toBe(0));
   it("clamps LLM extra on a dip", () => {
     const dip = { ...base, price: 0.18, avg7: 0.2 };
