@@ -1,4 +1,4 @@
-import { createPublicClient, createWalletClient, encodeFunctionData, http, parseAbi, toHex, type Address, type Hex } from "viem";
+import { createPublicClient, createWalletClient, encodeFunctionData, fallback, http, parseAbi, toHex, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { normalize, packetToBytes } from "viem/ens";
 import { sepolia } from "viem/chains";
@@ -50,7 +50,14 @@ export class EnsNames implements Names {
 
   private clients() {
     const account = privateKeyToAccount(this.key);
-    const transport = http(this.rpc);
+    // Public Sepolia RPCs time out often; fall through several, with retries.
+    const opts = { timeout: 30_000, retryCount: 3 };
+    const transport = fallback([
+      http(this.rpc, opts),
+      http("https://sepolia.drpc.org", opts),
+      http("https://ethereum-sepolia.publicnode.com", opts),
+      http("https://1rpc.io/sepolia", opts),
+    ]);
     return {
       pub: createPublicClient({ chain: sepolia, transport }),
       wallet: createWalletClient({ chain: sepolia, transport, account }),
@@ -71,7 +78,7 @@ export class EnsNames implements Names {
     const dns = toHex(packetToBytes(name));
     const calls = KEYS.map((k) => encodeFunctionData({ abi: resolverAbi, functionName: "setText", args: [dns, k, records[k]] }));
     const hash = await wallet.writeContract({ address: await this.parentResolver(), abi: resolverAbi, functionName: "multicall", args: [calls] });
-    await pub.waitForTransactionReceipt({ hash });
+    await pub.waitForTransactionReceipt({ hash, timeout: 120_000 });
     return name;
   }
 
