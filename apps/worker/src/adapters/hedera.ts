@@ -2,7 +2,7 @@ import {
   AccountCreateTransaction, AccountId, Client, Hbar, PrivateKey, TokenAssociateTransaction, TokenId,
   TopicCreateTransaction, TopicMessageSubmitTransaction, TransactionId, TransferTransaction,
 } from "@hashgraph/sdk";
-import { Contract, JsonRpcProvider, Wallet, parseUnits } from "ethers";
+import { Contract, FallbackProvider, JsonRpcProvider, Network, Wallet, parseUnits, type Provider } from "ethers";
 import type { Swap } from "@goaljar/core";
 import type { Chain, Deposit, JarKeys, TxRef } from "../ports";
 
@@ -42,7 +42,7 @@ export class HederaChain implements Chain {
     private usdc: TokenId,
     private whbar: string, // EVM address
     private router: Contract,
-    private provider: JsonRpcProvider,
+    private provider: Provider,
     private mirror: string,
   ) {}
 
@@ -50,7 +50,13 @@ export class HederaChain implements Chain {
     const id = env("HEDERA_ACCOUNT_ID");
     const key = parseKey(env("HEDERA_PRIVATE_KEY"));
     const client = Client.forTestnet().setOperator(id, key);
-    const provider = new JsonRpcProvider(env("HEDERA_RPC_URL", "https://testnet.hashio.io/api"));
+    // Fixed network so ethers never stalls detecting it; a second relay for when Hashio throttles.
+    const net = Network.from(296);
+    const rpcs = [env("HEDERA_RPC_URL", "https://testnet.hashio.io/api"), "https://296.rpc.thirdweb.com"];
+    const provider = new FallbackProvider(
+      rpcs.map((url, i) => ({ provider: new JsonRpcProvider(url, net, { staticNetwork: net }), priority: i + 1, stallTimeout: 4000 })),
+      net, { quorum: 1 },
+    );
     const router = new Contract(evm(env("SAUCER_ROUTER_ID", "0.0.19264")), ROUTER_ABI, provider);
     return new HederaChain(
       client, { id, key },
@@ -62,7 +68,7 @@ export class HederaChain implements Chain {
   }
 
   private async get<T>(path: string): Promise<T> {
-    const res = await fetch(this.mirror + path, { signal: AbortSignal.timeout(8000) });
+    const res = await fetch(this.mirror + path, { signal: AbortSignal.timeout(15000) });
     if (!res.ok) throw new Error(`mirror ${res.status} ${path}`);
     return res.json() as Promise<T>;
   }
@@ -104,7 +110,17 @@ export class HederaChain implements Chain {
     return { hbar, usdc: usdc / 10 ** USDC_DECIMALS };
   }
 
+  private priceCache: { at: number; value: { price: number; avg7: number } } | null = null;
+
+  /** Quotes are slow on testnet relays; one cycle asks several times, so cache for 5s. */
   async price() {
+    if (this.priceCache && Date.now() - this.priceCache.at < 5000) return this.priceCache.value;
+    const value = await this.fetchPrice();
+    this.priceCache = { at: Date.now(), value };
+    return value;
+  }
+
+  private async fetchPrice() {
     const out: bigint[] = await this.router.getAmountsOut(parseUnits("1", HBAR_DECIMALS), [this.whbar, "0x" + this.usdc.toSolidityAddress()]);
     const price = Number(out[1]) / 10 ** USDC_DECIMALS;
     const now = Date.now();
