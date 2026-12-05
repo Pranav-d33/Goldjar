@@ -17,7 +17,7 @@ Product brief: [`docs/PRODUCT.md`](docs/PRODUCT.md).
 
 ## How the agent decides
 
-Plain code makes every money decision; the LLM picks one bounded number and writes sentences.
+Plain code makes every money decision; the LLM (Groq or OpenRouter, optional) picks one bounded number and writes sentences. Without a key, template sentences are used.
 
 - **Safety shift.** Target HBAR share `s = r0 · clamp((W − 3)/(W0 − 3), 0, 1)`: starts at 30/50/70%
   (Low/Medium/High) and falls in a straight line to 0% three weeks before the date.
