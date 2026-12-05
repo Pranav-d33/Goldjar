@@ -26,6 +26,7 @@ describe("goal lifecycle on the sim chain", () => {
         chain.gift(g.jarAccount, "0.0.mum", 10, "Mum: Happy birthday", start + t);
         giftDone = true;
       }
+      if (giftDone) g.lastDepositTs = 0; // the mirror node may return the same deposit again
       await runCycle(chain, store, g, start + t);
       if (t === 6 * minute) {
         const v = await view(chain, g, start + t);
@@ -35,7 +36,7 @@ describe("goal lifecycle on the sim chain", () => {
     const v = await view(chain, g, start + 16 * minute);
     expect(v.hbar).toBeCloseTo(0, 4); // all USDC by the end
     expect(g.locked).toBe(true);
-    expect(g.feed.some((f) => f.action === "gift" && f.sentence.includes("Mum added 10 USDC"))).toBe(true);
+    expect(g.feed.filter((f) => f.action === "gift" && f.sentence.includes("Mum added 10 USDC"))).toHaveLength(1);
     expect(g.feed.filter((f) => f.action === "pull").length).toBeGreaterThanOrEqual(14);
     expect(v.value).toBeGreaterThan(380);
 

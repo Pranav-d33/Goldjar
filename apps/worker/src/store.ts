@@ -31,6 +31,8 @@ export type Goal = {
   createdAt: number; // real ms
   lastRunReal: number;
   lastDepositTs: number;
+  /** Recent deposit tx ids, so a deposit is never counted twice. */
+  seenDeposits?: string[];
   nextPullSimTs: number;
   locked: boolean;
   closed: boolean;

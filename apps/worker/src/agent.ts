@@ -62,6 +62,9 @@ export async function runCycle(chain: Chain, store: Store, g: Goal, now: number)
   // 1. contributions since last cycle
   for (const d of await chain.depositsSince(g.jarAccount, g.lastDepositTs)) {
     g.lastDepositTs = Math.max(g.lastDepositTs, d.ts);
+    if (g.seenDeposits?.includes(d.txId)) continue;
+    g.seenDeposits = [...(g.seenDeposits ?? []), d.txId].slice(-100);
+    store.update(g); // persist before the slow part, so a failed cycle can't replay it
     const from = d.memo.includes(":") ? d.memo.split(":")[0].trim() : d.from;
     const memo = d.memo.includes(":") ? d.memo.split(":").slice(1).join(":").trim() : d.memo;
     await record({ action: "gift", usdc: d.amount, from, memo }, { action: { type: "gift", usdc: d.amount, from: d.from, memo } }, { txId: d.txId, url: d.url ?? "" });
