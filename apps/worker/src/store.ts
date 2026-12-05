@@ -9,6 +9,8 @@ export type FeedItem = {
   action: "buy_hbar" | "sell_hbar" | "wait" | "pull" | "lock" | "gift" | "create" | "close";
   usdc?: number;
   sentence: string;
+  /** Why the agent held off, for waits blocked by a guard. */
+  reason?: string;
   txId?: string;
   url?: string;
   hcsSeq?: number;

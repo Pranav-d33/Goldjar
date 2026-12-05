@@ -52,7 +52,7 @@ export async function runCycle(chain: Chain, store: Store, g: Goal, now: number)
     });
     const item: FeedItem = {
       simTs: s.simTs, realTs: now, action: rec.action, usdc: rec.usdc,
-      sentence: await sentence(full), txId: tx?.txId ?? log.txId, url: tx?.url || log.url,
+      sentence: await sentence(full), reason: rec.guardReason, txId: tx?.txId ?? log.txId, url: tx?.url || log.url,
       hcsSeq: log.seq, status: s.status,
     };
     g.feed.push(item);
@@ -100,7 +100,7 @@ export async function runCycle(chain: Chain, store: Store, g: Goal, now: number)
       const tx = await chain.swap(jar, d.swap);
       await record({ action: d.swap.type, usdc: d.swap.usdc, target: d.target, extra: d.extra },
         { plan, action: { type: d.swap.type, usdc: round(d.swap.usdc) }, guard: { result: "pass", slippage: round(slippage) } }, tx);
-    } else {
+    } else if (shouldLogWait(g, s.simTs, gr.reason)) {
       await record({ action: "wait", guardReason: gr.reason, target: d.target },
         { plan, action: { type: "wait" }, guard: { result: "block", reason: gr.reason } });
     }
@@ -116,10 +116,13 @@ export async function runCycle(chain: Chain, store: Store, g: Goal, now: number)
   return added;
 }
 
-/** Log a quiet "nothing to move" at most once per simulated week so the feed stays readable. */
-function shouldLogWait(g: Goal, simTs: number) {
+/**
+ * Log a "wait" at most once per simulated week, or sooner if the reason changed, so the feed
+ * stays readable. Every cycle still runs; only the feed line is skipped.
+ */
+function shouldLogWait(g: Goal, simTs: number, reason = "") {
   const last = [...g.feed].reverse().find((f) => f.action === "wait");
-  return !last || simTs - last.simTs >= WEEK_MS;
+  return !last || simTs - last.simTs >= WEEK_MS || (last.reason ?? "") !== reason;
 }
 
 const round = (n: number) => Math.round(n * 1e4) / 1e4;
