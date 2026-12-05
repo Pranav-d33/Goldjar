@@ -181,7 +181,11 @@ export class HederaChain implements Chain {
     );
     const { price } = await this.price();
     const out: Deposit[] = [];
+    const seen = new Set<string>();
     for (const t of r.transactions) {
+      // The mirror node can list one transaction more than once for the same account.
+      if (seen.has(t.transaction_id)) continue;
+      seen.add(t.transaction_id);
       const payer = t.transaction_id.split("-")[0];
       if (t.result !== "SUCCESS" || payer === account || payer === this.operator.id) continue;
       const memo = Buffer.from(t.memo_base64 ?? "", "base64").toString("utf8");
