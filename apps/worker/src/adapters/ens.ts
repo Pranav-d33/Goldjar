@@ -1,43 +1,43 @@
-import { createPublicClient, createWalletClient, encodeFunctionData, http, labelhash, namehash, parseAbi, type Address, type Hex } from "viem";
+import { createPublicClient, createWalletClient, encodeFunctionData, http, parseAbi, toHex, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { normalize } from "viem/ens";
+import { normalize, packetToBytes } from "viem/ens";
 import { sepolia } from "viem/chains";
 import type { GoalRecords, Names } from "../ports";
 
 /**
- * ENS on Sepolia: one subname per goal under ENS_PARENT, with text records pointing at the jar's
- * Hedera account and HCS topic. Live progress is NOT stored here; the goal page reads it from the
- * mirror node via these records.
+ * ENSv2 on Sepolia. The parent name (ENS_PARENT, registered once with `setup:ens`) points at our
+ * own Permissioned Resolver. Each goal is a subname served as resolver records: we write text
+ * records for `laptop-riya.goaljar.eth` directly, and the Universal Resolver finds them through
+ * wildcard resolution. No token per goal, and only the agent can write.
  *
- * Defaults are the Sepolia NameWrapper, Registry and PublicResolver. If you move to the ENSv2
- * contracts, override the addresses via env; the record layout stays the same.
+ * Live progress is NOT stored here; the goal page reads it from the Hedera mirror node via
+ * the hedera.account and hedera.topic records.
  */
+export const ENSV2 = {
+  ethRegistrar: "0xf633e7fc17e2bbe0d0965d18ec1821dcb754a3d3",
+  verifiableFactory: "0xda70306c98e97ece36f997a21368e53298572991",
+  permissionedResolverImpl: "0x115eb53f0c60696633855f90b138178fb40b2b2c",
+  mockUsdc: "0x240b0316df57887dbbe58b586508b19e633a14aa",
+} as const satisfies Record<string, Address>;
+
+/** Every Permissioned Resolver role plus its admin role, granted on ROOT_RESOURCE. */
+const ROLE_BITS = [0n, 4n, 8n, 12n, 16n, 20n, 24n, 28n, 120n, 124n];
+export const ALL_RESOLVER_ROLES = ROLE_BITS.reduce((m, b) => m | (1n << b) | (1n << (b + 128n)), 0n);
+
 const KEYS: (keyof GoalRecords)[] = [
   "description", "url", "goal.target", "goal.deadline", "hedera.account", "hedera.topic", "agent-context",
 ];
 
-const wrapperAbi = parseAbi([
-  "function setSubnodeRecord(bytes32 parentNode, string label, address owner, address resolver, uint64 ttl, uint32 fuses, uint64 expiry) returns (bytes32)",
-]);
-const registryAbi = parseAbi([
-  "function setSubnodeRecord(bytes32 node, bytes32 label, address owner, address resolver, uint64 ttl)",
-]);
 const resolverAbi = parseAbi([
-  "function setText(bytes32 node, string key, string value)",
+  "function setText(bytes name, string key, string value)",
   "function multicall(bytes[] data) returns (bytes[] results)",
 ]);
 
 export class EnsNames implements Names {
   readonly mode = "ens" as const;
-  constructor(
-    private parent: string,
-    private key: Hex,
-    private rpc: string,
-    private wrapped: boolean,
-    private nameWrapper: Address,
-    private registry: Address,
-    private resolver: Address,
-  ) {}
+  private resolver: Address | null = null;
+
+  constructor(private parent: string, private key: Hex, private rpc: string) {}
 
   static fromEnv() {
     const e = process.env;
@@ -45,10 +45,6 @@ export class EnsNames implements Names {
       e.ENS_PARENT ?? "goaljar.eth",
       (e.ENS_PRIVATE_KEY!.startsWith("0x") ? e.ENS_PRIVATE_KEY : `0x${e.ENS_PRIVATE_KEY}`) as Hex,
       e.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com",
-      (e.ENS_PARENT_WRAPPED ?? "true") === "true",
-      (e.ENS_NAME_WRAPPER ?? "0x0635513f179D50A207757E05759CbD106d7dFcE8") as Address,
-      (e.ENS_REGISTRY ?? "0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e") as Address,
-      (e.ENS_PUBLIC_RESOLVER ?? "0x8FADE66B79cC9f707aB26799354482EB93a5B7dD") as Address,
     );
   }
 
@@ -56,34 +52,26 @@ export class EnsNames implements Names {
     const account = privateKeyToAccount(this.key);
     const transport = http(this.rpc);
     return {
-      account,
       pub: createPublicClient({ chain: sepolia, transport }),
       wallet: createWalletClient({ chain: sepolia, transport, account }),
     };
   }
 
+  /** Look the resolver up from the parent each time we start, never hardcode it. */
+  private async parentResolver() {
+    if (this.resolver) return this.resolver;
+    const found = await this.clients().pub.getEnsResolver({ name: normalize(this.parent) });
+    if (!found) throw new Error(`${this.parent} has no resolver; run setup:ens`);
+    return (this.resolver = found);
+  }
+
   async register(label: string, records: GoalRecords) {
-    const { account, pub, wallet } = this.clients();
+    const { pub, wallet } = this.clients();
     const name = normalize(`${label}.${this.parent}`);
-    const parentNode = namehash(normalize(this.parent));
-    const node = namehash(name);
-
-    const mint = this.wrapped
-      ? await wallet.writeContract({
-          address: this.nameWrapper, abi: wrapperAbi, functionName: "setSubnodeRecord",
-          args: [parentNode, label, account.address, this.resolver, 0n, 0, 0n],
-        })
-      : await wallet.writeContract({
-          address: this.registry, abi: registryAbi, functionName: "setSubnodeRecord",
-          args: [parentNode, labelhash(label), account.address, this.resolver, 0n],
-        });
-    await pub.waitForTransactionReceipt({ hash: mint });
-
-    const calls = KEYS.map((k) =>
-      encodeFunctionData({ abi: resolverAbi, functionName: "setText", args: [node, k, records[k]] }),
-    );
-    const set = await wallet.writeContract({ address: this.resolver, abi: resolverAbi, functionName: "multicall", args: [calls] });
-    await pub.waitForTransactionReceipt({ hash: set });
+    const dns = toHex(packetToBytes(name));
+    const calls = KEYS.map((k) => encodeFunctionData({ abi: resolverAbi, functionName: "setText", args: [dns, k, records[k]] }));
+    const hash = await wallet.writeContract({ address: await this.parentResolver(), abi: resolverAbi, functionName: "multicall", args: [calls] });
+    await pub.waitForTransactionReceipt({ hash });
     return name;
   }
 
