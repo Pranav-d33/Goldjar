@@ -42,9 +42,11 @@ The worker talks to the chain through two interfaces (`Chain`, `Names` in `apps/
 | Mode | When | Chain | Names |
 |---|---|---|---|
 | **sim** | no keys in `.env` | in-memory ledger, random-walk price | in-memory |
-| **live** | keys present | Hedera testnet: SDK + SaucerSwap via JSON-RPC relay + mirror node | ENS on Sepolia via viem |
+| **live** | keys present | Hedera testnet: SDK + SaucerSwap via JSON-RPC relay + mirror node | ENSv2 on Sepolia via viem |
 
-ENS records per goal: `description`, `url`, `goal.target`, `goal.deadline`, `hedera.account`,
+**ENSv2.** `goaljar.eth` points at our own Permissioned Resolver. Each goal is a subname served as
+resolver records (`laptop-riya.goaljar.eth`), found by the Universal Resolver through wildcard
+resolution: no token per goal, and only the agent can write. ENS records per goal: `description`, `url`, `goal.target`, `goal.deadline`, `hedera.account`,
 `hedera.topic`, `agent-context`. Live progress is never stored in ENS; the page reads it from the
 chain using the account and topic that ENS points to.
 
@@ -67,8 +69,9 @@ Tick **Demo speed** (on by default) to run one simulated week per real minute.
 2. `pnpm --filter @goaljar/worker check:hedera` — confirms the SaucerSwap HBAR/USDC route and slippage.
    Then `… check:hedera --swap` for one real 1 HBAR → USDC swap.
 3. Verify `SAUCER_ROUTER_ID`, `WHBAR_TOKEN_ID`, `USDC_TOKEN_ID` against SaucerSwap/Circle testnet docs.
-4. For ENS: own `goaljar.eth` (or your `ENS_PARENT`) on Sepolia with `ENS_PRIVATE_KEY`; set
-   `ENS_PARENT_WRAPPED=false` if it isn't wrapped.
+4. For ENS: set `ENS_PRIVATE_KEY` (a Sepolia account with a little test ETH), then run
+   `pnpm --filter @goaljar/worker setup:ens` once. It mints free MockUSDC for the ENSv2 fee, deploys
+   a Permissioned Resolver, and registers `ENS_PARENT`.
 
 ## Honest limits
 
@@ -86,4 +89,5 @@ Tick **Demo speed** (on by default) to run one simulated week per real minute.
 - First jar: [`0.0.11745045`](https://hashscan.io/testnet/account/0.0.11745045),
   HCS topic [`0.0.11745046`](https://hashscan.io/testnet/topic/0.0.11745046)
 - First swap, 1 HBAR → USDC from the jar: [HashScan](https://hashscan.io/testnet/tx/0xcdcd2fd8020eab38a0e24ce660ec89b680ebab552f0a5b800cfb841e1e0c9616)
-- ENS name: `….goaljar.eth`
+- ENS parent: `goaljar.eth` on Sepolia ENSv2, [registration tx](https://sepolia.etherscan.io/tx/0x86e2026ebfd866749ada93ba05a244864da8b51afc001525cde9789d5dc54079),
+  resolver `0x9E63542865729950FC92aE7aaa7A9788b5d1e521`
