@@ -8,7 +8,8 @@
     "start": "tsx --env-file-if-exists=../../.env src/main.ts",
     "test": "vitest run",
     "typecheck": "tsc -p .",
-    "check:hedera": "tsx --env-file-if-exists=../../.env scripts/check-hedera.ts"
+    "check:hedera": "tsx --env-file-if-exists=../../.env scripts/check-hedera.ts",
+    "setup:ens": "tsx --env-file-if-exists=../../.env scripts/setup-ens.ts"
   },
   "dependencies": {
     "@goaljar/core": "workspace:*",
