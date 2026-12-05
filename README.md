@@ -79,8 +79,8 @@ Tick **Demo speed** (on by default) to run one simulated week per real minute.
   `JAR_KEY_SECRET`). A later version could use a Hedera threshold key shared by owner and agent.
 - Testnet only. One growth asset (HBAR), one safe asset (USDC).
 - The worker's store is a JSON file for a single process; sim mode keeps everything in memory.
-- If SaucerSwap testnet liquidity is too thin, the fallback is a small constant-product pool,
-  stated here when used.
+- The SaucerSwap testnet HBAR/USDC pool is thin (1% slippage at ~10 HBAR, and its price moves when
+  others trade). The agent halves a trade until it fits the 1% cap, so it rebalances in small steps.
 
 ## Proof
 
@@ -89,5 +89,9 @@ Tick **Demo speed** (on by default) to run one simulated week per real minute.
 - First jar: [`0.0.11745045`](https://hashscan.io/testnet/account/0.0.11745045),
   HCS topic [`0.0.11745046`](https://hashscan.io/testnet/topic/0.0.11745046)
 - First swap, 1 HBAR → USDC from the jar: [HashScan](https://hashscan.io/testnet/tx/0xcdcd2fd8020eab38a0e24ce660ec89b680ebab552f0a5b800cfb841e1e0c9616)
+- Live goal `laptop-riya.goaljar.eth` → jar [`0.0.11746337`](https://hashscan.io/testnet/account/0.0.11746337),
+  HCS topic [`0.0.11746338`](https://hashscan.io/testnet/topic/0.0.11746338): a real gift from a separate
+  account with memo "Mum: Happy birthday", then the agent selling HBAR in small steps as the date
+  nears, e.g. [this swap](https://hashscan.io/testnet/tx/0x3ffca34b6ea72f9ff3464ae0a2ad455de78ae18a2db3a21805d464b34583bcdd).
 - ENS parent: `goaljar.eth` on Sepolia ENSv2, [registration tx](https://sepolia.etherscan.io/tx/0x86e2026ebfd866749ada93ba05a244864da8b51afc001525cde9789d5dc54079),
   resolver `0x9E63542865729950FC92aE7aaa7A9788b5d1e521`
