@@ -23,6 +23,6 @@ describe("backtest", () => {
     const r = backtest({ targetUsdc: 400, growth: "high", weeklyPrices: prices });
     expect(r.points).toHaveLength(12);
     expect(r.worstWeekWith).toBeLessThan(r.worstWeekWithout);
-    expect(r.points.at(-1)!.withShift).toBeGreaterThan(r.points.at(-1)!.withoutShift);
+    expect(r.paidWith).toBeLessThan(r.paidWithout);
   });
 });
