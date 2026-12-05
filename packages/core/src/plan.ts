@@ -41,8 +41,8 @@ export function worstCase(usdc: number, hbarValueUsdc: number): number {
 }
 
 /**
- * Compare stress-tested value against the straight-line expected path.
- * Within ±5% of expected is on track.
+ * Compare stress-tested value against the expected path. Savings go in at the start of each
+ * week, so the current week counts as due. Within ±5% of expected is on track.
  */
 export function status(params: {
   targetUsdc: number;
@@ -52,7 +52,7 @@ export function status(params: {
   hbarValueUsdc: number;
 }): Status {
   const { targetUsdc, weeksElapsed, totalWeeks, usdc, hbarValueUsdc } = params;
-  const expected = totalWeeks <= 0 ? targetUsdc : targetUsdc * clamp(weeksElapsed / totalWeeks, 0, 1);
+  const expected = totalWeeks <= 0 ? targetUsdc : targetUsdc * clamp((Math.floor(weeksElapsed) + 1) / Math.ceil(totalWeeks), 0, 1);
   const value = worstCase(usdc, hbarValueUsdc);
   const band = 0.05 * expected;
   if (value > expected + band) return { kind: "ahead", by: value - expected };

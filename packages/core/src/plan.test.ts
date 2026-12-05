@@ -20,7 +20,7 @@ describe("weeklyAmount", () => {
 });
 
 describe("status", () => {
-  const base = { targetUsdc: 400, weeksElapsed: 8, totalWeeks: 16 }; // expected 200
+  const base = { targetUsdc: 400, weeksElapsed: 7.5, totalWeeks: 16 }; // week 8 of 16 due → 200
   it("on track within 5%", () => expect(status({ ...base, usdc: 195, hbarValueUsdc: 0 }).kind).toBe("on_track"));
   it("ahead above the band", () => expect(status({ ...base, usdc: 230, hbarValueUsdc: 0 })).toEqual({ kind: "ahead", by: 30 }));
   it("behind uses the stress-tested value", () => {
@@ -29,5 +29,7 @@ describe("status", () => {
     expect(s.kind).toBe("behind");
     if (s.kind === "behind") expect(s.by).toBeCloseTo(30);
   });
+  it("first week's saving counts as on track", () =>
+    expect(status({ targetUsdc: 400, weeksElapsed: 0, totalWeeks: 16, usdc: 25, hbarValueUsdc: 0 }).kind).toBe("on_track"));
   it("worst case cuts HBAR by 30%", () => expect(worstCase(100, 200)).toBe(240));
 });
