@@ -1,0 +1,8 @@
+{
+  "name": "goal-jar",
+  "private": true,
+  "packageManager": "pnpm@12.3.4",
+  "scripts": {
+    "test": "pnpm -r test"
+  }
+}
