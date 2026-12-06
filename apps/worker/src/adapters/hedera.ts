@@ -45,6 +45,7 @@ export class HederaChain implements Chain {
     private whbar: string, // EVM address
     private router: Contract,
     private provider: Provider,
+    private sender: JsonRpcProvider,
     private mirror: string,
   ) {}
 
@@ -55,16 +56,15 @@ export class HederaChain implements Chain {
     // Fixed network so ethers never stalls detecting it; a second relay for when Hashio throttles.
     const net = Network.from(296);
     const rpcs = [env("HEDERA_RPC_URL", "https://testnet.hashio.io/api"), "https://296.rpc.thirdweb.com"];
-    const provider = new FallbackProvider(
-      rpcs.map((url, i) => ({ provider: new JsonRpcProvider(url, net, { staticNetwork: net }), priority: i + 1, stallTimeout: 4000 })),
-      net, { quorum: 1 },
-    );
+    const relays = rpcs.map((url) => new JsonRpcProvider(url, net, { staticNetwork: net }));
+    // Reads may fall back; sends must go to one relay, or the second rejects it as WRONG_NONCE.
+    const provider = new FallbackProvider(relays.map((p, i) => ({ provider: p, priority: i + 1, stallTimeout: 4000 })), net, { quorum: 1 });
     const router = new Contract(evm(env("SAUCER_ROUTER_ID", "0.0.19264")), ROUTER_ABI, provider);
     return new HederaChain(
       client, { id, key },
       TokenId.fromString(env("USDC_TOKEN_ID", "0.0.429274")),
       evm(env("WHBAR_TOKEN_ID", "0.0.15058")),
-      router, provider,
+      router, provider, relays[0],
       env("MIRROR_URL", "https://testnet.mirrornode.hedera.com"),
     );
   }
@@ -151,7 +151,7 @@ export class HederaChain implements Chain {
   }
 
   async swap(jar: JarKeys, swap: Swap): Promise<TxRef> {
-    const wallet = new Wallet(jar.privateKey, this.provider);
+    const wallet = new Wallet(jar.privateKey, this.sender);
     const router = this.router.connect(wallet) as Contract;
     const to = await wallet.getAddress();
     const deadline = Math.floor(Date.now() / 1000) + 300;
