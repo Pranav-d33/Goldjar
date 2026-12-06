@@ -4,5 +4,5 @@ node_modules/
 dist/
 .next/
 apps/web/next-env.d.ts
-apps/worker/data/store.json
+apps/worker/data/store*.json
 *.tsbuildinfo
