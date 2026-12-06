@@ -1,0 +1,8 @@
+# Never upload secrets or the worker's jar store to Vercel.
+.env
+.env.*
+!.env.example
+apps/worker/data
+**/node_modules
+**/.next
+docs/*.pdf
