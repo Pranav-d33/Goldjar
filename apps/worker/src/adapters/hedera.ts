@@ -18,6 +18,8 @@ const env = (k: string, d?: string) => {
 
 const USDC_DECIMALS = 6;
 const HBAR_DECIMALS = 8;
+const FEE_RESERVE_HBAR = 5;
+const SWAP_GAS_LIMIT = 400_000;
 const ROUTER_ABI = [
   "function getAmountsOut(uint amountIn, address[] path) view returns (uint[] amounts)",
   "function swapExactETHForTokens(uint amountOutMin, address[] path, address to, uint deadline) payable returns (uint[] amounts)",
@@ -110,8 +112,9 @@ export class HederaChain implements Chain {
     // A brand-new account takes a few seconds to reach the mirror node; until then it's empty.
     const a = await this.get<{ balance: { balance: number; tokens: { token_id: string; balance: number }[] } }>(`/api/v1/accounts/${account}`);
     const usdc = a.balance.tokens.find((t) => t.token_id === this.usdc.toString())?.balance ?? 0;
-    // Keep 2 HBAR back for fees; it isn't part of the savings.
-    const hbar = Math.max(0, a.balance.balance / 10 ** HBAR_DECIMALS - 2);
+    // Keep HBAR back for fees; it isn't part of the savings. An EVM swap must hold its full
+    // max gas fee (gasLimit x gasPrice, ~1.4 HBAR at 400k gas) on top of the value it sends.
+    const hbar = Math.max(0, a.balance.balance / 10 ** HBAR_DECIMALS - FEE_RESERVE_HBAR);
     return { hbar, usdc: usdc / 10 ** USDC_DECIMALS };
   }
 
@@ -158,13 +161,13 @@ export class HederaChain implements Chain {
       const amountIn = parseUnits(swap.usdc.toFixed(6), USDC_DECIMALS);
       const minOut = parseUnits(((swap.usdc / price) * 0.99).toFixed(8), HBAR_DECIMALS);
       await (await new Contract(this.path(swap)[0], ERC20_ABI, wallet).approve(await router.getAddress(), amountIn)).wait();
-      tx = await router.swapExactTokensForETH(amountIn, minOut, this.path(swap), to, deadline, { gasLimit: 1_000_000 });
+      tx = await router.swapExactTokensForETH(amountIn, minOut, this.path(swap), to, deadline, { gasLimit: SWAP_GAS_LIMIT });
     } else {
       const hbarIn = swap.usdc / price;
       const minOut = parseUnits((swap.usdc * 0.99).toFixed(6), USDC_DECIMALS);
       // JSON-RPC relay takes value in weibars (18 decimals).
       tx = await router.swapExactETHForTokens(minOut, this.path(swap), to, deadline, {
-        value: parseUnits(hbarIn.toFixed(8), 18), gasLimit: 1_000_000,
+        value: parseUnits(hbarIn.toFixed(8), 18), gasLimit: SWAP_GAS_LIMIT,
       });
     }
     const rc = await tx.wait();
