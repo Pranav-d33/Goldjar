@@ -18,6 +18,9 @@ async function adapters(): Promise<{ chain: Chain; names: Names; store: Store }>
   return { chain, names, store };
 }
 
+// A stray rejection from a network library must not stop the agent; the next cycle retries.
+process.on("unhandledRejection", (e) => console.error("unhandled:", e instanceof Error ? e.message : e));
+
 const { chain, names, store } = await adapters();
 console.log(`goal-jar worker: chain=${chain.mode} names=${names.mode} port=${PORT}`);
 server({ chain, names, store, publicUrl: PUBLIC_URL }).listen(PORT);
