@@ -2,8 +2,9 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { preview, type GrowthLevel } from "@goaljar/core";
-import { api, pct, usd, type GoalView } from "../lib/api";
-import { GlideBars } from "../components/ui";
+import { api, pct, usd, type GoalView } from "../../lib/api";
+import { GlideBars } from "../../components/ui";
+import { rememberJar } from "../../lib/myJars";
 
 const GROWTH: { id: GrowthLevel; name: string; hint: string }[] = [
   { id: "low", name: "Low", hint: "30% in HBAR at the start" },
@@ -23,7 +24,6 @@ export default function Home() {
   const [demo, setDemo] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [find, setFind] = useState("");
 
   const plan = useMemo(() => {
     const t = Number(amount);
@@ -37,6 +37,7 @@ export default function Home() {
     setError("");
     try {
       const g = await api<GoalView>("/goals", { method: "POST", body: { label, who, targetUsdc: Number(amount), deadline, growth, demo } });
+      rememberJar({ id: g.id, label: g.label, ensName: g.ensName, createdAt: Date.now() });
       router.push(`/goal/${g.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't create the jar.");
@@ -115,13 +116,6 @@ export default function Home() {
         <p className="text-center text-xs text-muted">No wallet needed to start. Testnet only, no real money.</p>
       </form>
 
-      <form className="card" onSubmit={(e) => { e.preventDefault(); if (find.trim()) router.push(`/g/${encodeURIComponent(find.trim().toLowerCase())}`); }}>
-        <label className="label" htmlFor="find">Chipping in for someone? Type their jar&apos;s name.</label>
-        <div className="flex gap-2">
-          <input id="find" className="input" placeholder="laptop-riya.goaljar.eth" value={find} onChange={(e) => setFind(e.target.value)} />
-          <button className="btn-ghost shrink-0">Find</button>
-        </div>
-      </form>
     </div>
   );
 }

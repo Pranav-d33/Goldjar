@@ -5,7 +5,10 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "sync:landing": "mkdir -p public && sed \"s|<meta name=\\\"goaljar-app\\\" content=\\\"[^\\\"]*\\\"|<meta name=\\\"goaljar-app\\\" content=\\\"/new\\\"|\" ../site/index.html > public/landing.html",
+    "predev": "pnpm sync:landing",
+    "prebuild": "pnpm sync:landing"
   },
   "dependencies": {
     "@goaljar/core": "workspace:*",
