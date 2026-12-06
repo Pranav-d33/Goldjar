@@ -41,12 +41,17 @@ export type GoalView = {
 };
 
 export async function api<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
-  const res = await fetch(WORKER + path, {
-    method: init?.method ?? "GET",
-    headers: init?.body ? { "content-type": "application/json" } : undefined,
-    body: init?.body ? JSON.stringify(init.body) : undefined,
-    cache: "no-store",
-  });
+  let res: Response;
+  try {
+    res = await fetch(WORKER + path, {
+      method: init?.method ?? "GET",
+      headers: init?.body ? { "content-type": "application/json" } : undefined,
+      body: init?.body ? JSON.stringify(init.body) : undefined,
+      cache: "no-store",
+    });
+  } catch {
+    throw new Error("The agent is offline right now. Jars and their history are safe on Hedera; try again in a bit.");
+  }
   const body = await res.json();
   if (!res.ok) throw new Error(body.error ?? "Something went wrong.");
   return body as T;
