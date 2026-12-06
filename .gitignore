@@ -6,3 +6,4 @@ dist/
 apps/web/next-env.d.ts
 apps/worker/data/store*.json
 *.tsbuildinfo
+.vercel
