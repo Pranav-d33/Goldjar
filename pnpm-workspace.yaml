@@ -1,6 +1,11 @@
 packages:
   - "packages/*"
   - "apps/*"
+
+# Packages allowed to run install scripts (pnpm blocks the rest, and fails CI on them).
 allowBuilds:
-  esbuild: set this to true or false
-  protobufjs: set this to true or false
+  esbuild: true
+  protobufjs: true
+  sharp: true
+  "@tailwindcss/oxide": true
+  unrs-resolver: true
