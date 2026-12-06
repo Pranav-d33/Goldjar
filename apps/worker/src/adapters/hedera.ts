@@ -68,7 +68,11 @@ export class HederaChain implements Chain {
   }
 
   private async get<T>(path: string): Promise<T> {
-    const res = await fetch(this.mirror + path, { signal: AbortSignal.timeout(15000) });
+    let res = await fetch(this.mirror + path, { signal: AbortSignal.timeout(15000) });
+    for (let i = 0; res.status === 404 && path.startsWith("/api/v1/accounts/") && i < 5; i++) {
+      await new Promise((r) => setTimeout(r, 2000));
+      res = await fetch(this.mirror + path, { signal: AbortSignal.timeout(15000) });
+    }
     if (!res.ok) throw new Error(`mirror ${res.status} ${path}`);
     return res.json() as Promise<T>;
   }
@@ -103,6 +107,7 @@ export class HederaChain implements Chain {
   }
 
   async balances(account: string) {
+    // A brand-new account takes a few seconds to reach the mirror node; until then it's empty.
     const a = await this.get<{ balance: { balance: number; tokens: { token_id: string; balance: number }[] } }>(`/api/v1/accounts/${account}`);
     const usdc = a.balance.tokens.find((t) => t.token_id === this.usdc.toString())?.balance ?? 0;
     // Keep 2 HBAR back for fees; it isn't part of the savings.
