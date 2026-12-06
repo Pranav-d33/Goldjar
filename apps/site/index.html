@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Goal Jar — save for one thing, by one date</title>
+<meta name="description" content="A savings jar run by an agent: growth early, safe before the date. Family chips in by name." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #f6f3ec;
+    --bg-2: #efeadf;
+    --card: #fffdf8;
+    --ink: #17160f;
+    --muted: #6c675b;
+    --line: #e2dccd;
+    --green: #1f5c43;
+    --green-2: #2f7a59;
+    --green-soft: #dcebe2;
+    --amber: #c98a1e;
+    --amber-soft: #f5e6c8;
+    --rust: #a5492a;
+    --shadow: 0 1px 0 rgba(23, 22, 15, 0.04), 0 12px 40px -12px rgba(23, 22, 15, 0.18);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --app: "http://localhost:3000";
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #11110d; --bg-2: #171611; --card: #1b1a15; --ink: #f2eee3; --muted: #a39d8e; --line: #2c2a22;
+      --green: #7fd1a8; --green-2: #5fbf91; --green-soft: #1c2e25; --amber: #e7b04f; --amber-soft: #3a2d15; --rust: #e99271;
+      --shadow: 0 1px 0 rgba(0,0,0,.3), 0 18px 50px -18px rgba(0,0,0,.7);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 400 17px/1.6 Inter, ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  }
+  a { color: inherit; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  .serif { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; letter-spacing: -0.01em; }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+  .eyebrow { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+
+  /* grain */
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 100; opacity: .035;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* nav */
+  nav { position: sticky; top: 0; z-index: 50; backdrop-filter: saturate(1.4) blur(14px);
+    background: color-mix(in srgb, var(--bg) 78%, transparent); border-bottom: 1px solid transparent; transition: border-color .4s; }
+  nav.scrolled { border-color: var(--line); }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 600; text-decoration: none; letter-spacing: -.01em; }
+  .logo svg { width: 26px; height: 26px; }
+  .nav-links { display: flex; gap: 28px; font-size: 15px; color: var(--muted); }
+  .nav-links a { text-decoration: none; transition: color .2s; }
+  .nav-links a:hover { color: var(--ink); }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 12px 22px; font-weight: 500;
+    text-decoration: none; transition: transform .35s var(--ease), box-shadow .35s var(--ease), background .2s; will-change: transform; }
+  .btn-primary { background: var(--ink); color: var(--bg); box-shadow: var(--shadow); }
+  .btn-primary:hover { transform: translateY(-2px); }
+  .btn-primary .arrow { transition: transform .35s var(--ease); }
+  .btn-primary:hover .arrow { transform: translateX(4px); }
+  .btn-ghost { border: 1px solid var(--line); }
+  .btn-ghost:hover { background: var(--bg-2); }
+  .btn-sm { padding: 8px 16px; font-size: 14px; }
+
+  /* hero */
+  .hero { padding: 72px 0 96px; position: relative; }
+  .hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; }
+  h1 { font-size: clamp(48px, 7vw, 92px); line-height: .98; margin: 18px 0 24px; }
+  h1 em { color: var(--green); font-style: italic; }
+  .lede { font-size: 20px; color: var(--muted); max-width: 30em; margin: 0 0 32px; }
+  .hero-ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 36px; }
+  .chip { font-size: 13px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); background: var(--card); }
+
+  .glow { position: absolute; width: 620px; height: 620px; border-radius: 50%; filter: blur(90px); opacity: .45; z-index: -1;
+    background: radial-gradient(circle, var(--green-soft), transparent 65%); right: -120px; top: -40px; animation: drift 14s ease-in-out infinite alternate; }
+  @keyframes drift { to { transform: translate(-60px, 50px) scale(1.08); } }
+
+  /* product card */
+  .device { background: var(--card); border: 1px solid var(--line); border-radius: 28px; box-shadow: var(--shadow); padding: 26px;
+    transform: perspective(1400px) rotateY(-6deg) rotateX(3deg); transition: transform .9s var(--ease); }
+  .device:hover { transform: perspective(1400px) rotateY(0) rotateX(0); }
+  .dev-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .dev-title { font-size: 26px; line-height: 1.1; }
+  .dev-sub { color: var(--muted); font-size: 14px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    background: var(--green-soft); color: var(--green); white-space: nowrap; }
+  .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+  .amount { display: flex; align-items: baseline; justify-content: space-between; margin-top: 22px; }
+  .amount b { font-size: 40px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .bar { height: 10px; border-radius: 999px; background: var(--bg-2); overflow: hidden; margin-top: 10px; }
+  .bar > i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--green), var(--green-2));
+    transition: width 1.6s var(--ease); }
+  .mix { margin-top: 20px; }
+  .mix-bar { position: relative; display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--green) 55%, transparent); }
+  .mix-bar > i { display: block; height: 100%; background: var(--amber); transition: width 1.2s var(--ease); }
+  .mix-legend { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .worst { margin-top: 18px; padding: 12px 14px; border-radius: 14px; background: var(--bg-2); font-size: 14px; }
+  .worst b { font-variant-numeric: tabular-nums; }
+  .feed { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 10px; min-height: 196px; }
+  .feed li { display: flex; gap: 10px; font-size: 14px; line-height: 1.45; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line);
+    background: var(--card); animation: feedIn .7s var(--ease) both; }
+  .feed li .ic { flex: 0 0 22px; text-align: center; }
+  .feed li small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  @keyframes feedIn { from { opacity: 0; transform: translateY(-12px) scale(.98); filter: blur(4px); } }
+
+  /* sections */
+  section { padding: 110px 0; }
+  .sec-head { max-width: 680px; margin-bottom: 56px; }
+  h2 { font-size: clamp(38px, 5vw, 60px); line-height: 1.02; margin: 14px 0 18px; }
+  h2 em { font-style: italic; color: var(--green); }
+  .sec-head p { color: var(--muted); font-size: 19px; margin: 0; }
+
+  /* problem chart */
+  .problem { background: var(--ink); color: var(--bg); border-radius: 36px; margin: 0 16px; }
+  .problem .eyebrow, .problem .sec-head p { color: color-mix(in srgb, var(--bg) 65%, transparent); }
+  .problem h2 em { color: var(--amber); }
+  .chart-card { background: color-mix(in srgb, var(--bg) 6%, transparent); border: 1px solid color-mix(in srgb, var(--bg) 12%, transparent);
+    border-radius: 24px; padding: 28px; }
+  .chart-card svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .chart-card path.line { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1400; stroke-dashoffset: 1400;
+    transition: stroke-dashoffset 2.4s var(--ease); }
+  .in .chart-card path.line { stroke-dashoffset: 0; }
+  .in .chart-card path.line.b { transition-delay: .5s; }
+  .legend { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 16px; font-size: 14px; color: color-mix(in srgb, var(--bg) 75%, transparent); }
+  .legend span::before { content: ""; display: inline-block; width: 18px; height: 3px; border-radius: 2px; margin-right: 8px; vertical-align: middle; background: currentColor; }
+  .legend .lg-a { color: var(--green-2); } .legend .lg-b { color: var(--rust); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px; }
+  .stat { padding: 20px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--bg) 12%, transparent); }
+  .stat b { display: block; font-size: 34px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 14px; color: color-mix(in srgb, var(--bg) 65%, transparent); }
+
+  /* steps */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 28px; position: relative; overflow: hidden;
+    transition: transform .6s var(--ease), box-shadow .6s var(--ease); }
+  .step:hover { transform: translateY(-6px); box-shadow: var(--shadow); }
+  .step .num { font-size: 64px; line-height: 1; color: var(--line); }
+  .step h3 { font-size: 22px; margin: 18px 0 8px; font-weight: 600; letter-spacing: -.01em; }
+  .step p { color: var(--muted); margin: 0; font-size: 16px; }
+  .glide { display: flex; align-items: flex-end; gap: 4px; height: 64px; margin-top: 22px; }
+  .glide i { flex: 1; border-radius: 4px 4px 0 0; background: var(--amber); transform-origin: bottom; transform: scaleY(0);
+    transition: transform .9s var(--ease); }
+  .in .glide i { transform: scaleY(1); }
+  .form-mini { margin-top: 22px; display: grid; gap: 8px; }
+  .form-mini div { padding: 10px 14px; border-radius: 12px; background: var(--bg-2); font-size: 14px; display: flex; justify-content: space-between; }
+  .form-mini span { color: var(--muted); }
+  .tick { margin-top: 22px; font-size: 14px; padding: 12px 14px; border-radius: 12px; background: var(--green-soft); color: var(--green); }
+
+  /* ens */
+  .ens-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+  .search { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 22px; box-shadow: var(--shadow); }
+  .search-box { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-radius: 14px; background: var(--bg-2); font-size: 18px; }
+  .caret { display: inline-block; width: 2px; height: 1.1em; background: var(--green); margin-left: 2px; vertical-align: text-bottom; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .resolved { margin-top: 14px; display: grid; gap: 8px; opacity: 0; transform: translateY(8px); transition: all .7s var(--ease); }
+  .resolved.show { opacity: 1; transform: none; }
+  .rec { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); }
+  .rec span:first-child { color: var(--muted); }
+  .gift { margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: var(--amber-soft); font-size: 15px; opacity: 0; transform: scale(.96);
+    transition: all .7s var(--ease) .2s; }
+  .resolved.show + .gift { opacity: 1; transform: none; }
+
+  /* trust */
+  .trust-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px; }
+  .guards { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 28px; }
+  .guards ul { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 12px; }
+  .guards li { display: flex; gap: 12px; align-items: flex-start; font-size: 16px; }
+  .guards li::before { content: ""; flex: 0 0 20px; height: 20px; border-radius: 50%; margin-top: 2px;
+    background: var(--green-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M6 10.5l2.5 2.5L14 7.5' fill='none' stroke='%231f5c43' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat; }
+  .log { background: var(--ink); color: #d9e7dd; border-radius: 24px; padding: 24px; font-size: 13px; line-height: 1.7; overflow: hidden; }
+  .log .k { color: #e7b04f; } .log .s { color: #8fd3ae; } .log .c { color: #8b8778; }
+  .log pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
+
+  /* who */
+  .who { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .who div { border-top: 1px solid var(--ink); padding-top: 22px; }
+  .who h3 { font-size: 30px; margin: 0 0 10px; }
+  .who p { color: var(--muted); margin: 0; }
+
+  /* cta */
+  .cta { text-align: center; padding: 140px 0; }
+  .cta h2 { font-size: clamp(48px, 7vw, 96px); }
+  .cta p { color: var(--muted); font-size: 19px; margin: 0 0 34px; }
+  footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+  /* reveal */
+  .reveal { opacity: 0; transform: translateY(28px); filter: blur(6px); transition: opacity 1s var(--ease), transform 1s var(--ease), filter 1s var(--ease); }
+  .reveal.in { opacity: 1; transform: none; filter: none; }
+  .d1 { transition-delay: .08s; } .d2 { transition-delay: .16s; } .d3 { transition-delay: .24s; }
+  .split .w { display: inline-block; overflow: hidden; vertical-align: bottom; padding: 0 .06em .14em 0; margin: 0 -.06em -.14em 0; }
+  .split .w > span { display: inline-block; transform: translateY(105%); transition: transform 1.1s var(--ease); }
+  .split.in .w > span { transform: none; }
+
+  @media (max-width: 880px) {
+    .hero-grid, .ens-grid, .trust-grid { grid-template-columns: 1fr; }
+    .steps, .who, .stats { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+    .device { transform: none; }
+    section { padding: 80px 0; }
+    .problem { margin: 0 8px; border-radius: 26px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .reveal, .split .w > span, .glide i { opacity: 1; transform: none; filter: none; }
+    .chart-card path.line { stroke-dashoffset: 0; }
+  }
+</style>
+</head>
+<body>
+
+<nav id="nav">
+  <div class="wrap">
+    <a class="logo" href="#">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="4" width="18" height="5" rx="2" fill="currentColor"/><path d="M8 10h16v14a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 21c3-2 9-2 12 0v3a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2z" fill="#c98a1e"/></svg>
+      Goal Jar
+    </a>
+    <div class="nav-links">
+      <a href="#how">How it works</a>
+      <a href="#name">Chip in by name</a>
+      <a href="#trust">Safety</a>
+    </div>
+    <a class="btn btn-primary btn-sm" data-app href="#">Start a jar <span class="arrow">→</span></a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="glow"></div>
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow reveal">A savings agent on Hedera</div>
+      <h1 class="serif split">Save for one thing, <em>by one date.</em></h1>
+      <p class="lede reveal d1">Tell it what, how much and when. An agent grows your savings early, then moves everything to safety before you need it. Family chips in just by typing its name.</p>
+      <div class="hero-ctas reveal d2">
+        <a class="btn btn-primary" data-app href="#">Start my jar <span class="arrow">→</span></a>
+        <a class="btn btn-ghost" href="#how">See how it works</a>
+      </div>
+      <div class="chips reveal d3">
+        <span class="chip">No trading</span><span class="chip">No wallet to start</span><span class="chip">Every decision on chain</span>
+      </div>
+    </div>
+
+    <div class="device reveal d2" aria-label="Example jar">
+      <div class="dev-head">
+        <div>
+          <div class="dev-title serif">Laptop</div>
+          <div class="dev-sub">by 15 March · <span id="weeks">14</span> weeks left</div>
+        </div>
+        <span class="pill"><span class="dot"></span>On track</span>
+      </div>
+      <div class="amount"><b id="saved">0</b><span class="dev-sub">of 400 USDC</span></div>
+      <div class="bar"><i id="savedBar"></i></div>
+      <div class="mix">
+        <div class="mix-bar"><i id="hbarBar" style="width:50%"></i></div>
+        <div class="mix-legend"><span>HBAR <b id="hbarPct">50%</b> · growth</span><span>USDC · safe</span></div>
+      </div>
+      <div class="worst">If HBAR fell 30% today, you'd still have <b id="worst">0 USDC</b></div>
+      <ul class="feed" id="feed" aria-live="polite"></ul>
+    </div>
+  </div>
+</header>
+
+<section class="problem" id="problem">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The problem</div>
+      <h2 class="serif">The price drops <em>the week you need it.</em></h2>
+      <p>Saving in crypto for something with a date has one failure: a crash right before the date. Banks fix this with target-date funds. Nothing does it for a laptop.</p>
+    </div>
+    <div class="chart-card reveal d1" id="chart">
+      <svg viewBox="0 0 800 260" role="img" aria-label="Savings value over 14 weeks: holding HBAR drops at the end, Goal Jar does not">
+        <g stroke="currentColor" opacity=".12"><line x1="0" y1="60" x2="800" y2="60"/><line x1="0" y1="130" x2="800" y2="130"/><line x1="0" y1="200" x2="800" y2="200"/></g>
+        <rect x="628" y="0" width="172" height="240" fill="currentColor" opacity=".05" rx="8"/>
+        <text x="714" y="24" text-anchor="middle" font-size="13" fill="currentColor" opacity=".6" font-family="Inter">last 3 weeks: all USDC</text>
+        <path class="line b" stroke="var(--rust)" d="M10 230 L70 214 L130 200 L190 176 L250 168 L310 140 L370 132 L430 104 L490 92 L550 70 L610 58 L660 54 L700 120 L740 150 L790 168"/>
+        <path class="line" stroke="var(--green-2)" d="M10 230 L70 215 L130 202 L190 182 L250 172 L310 150 L370 140 L430 118 L490 104 L550 86 L610 72 L660 62 L700 56 L740 50 L790 42"/>
+      </svg>
+      <div class="legend"><span class="lg-a">With Goal Jar</span><span class="lg-b">Holding HBAR to the end</span></div>
+    </div>
+    <div class="stats">
+      <div class="stat reveal"><b data-count="30" data-suffix="%">0%</b><span>a normal HBAR drop in a bad week</span></div>
+      <div class="stat reveal d1"><b data-count="0" data-suffix="%">0%</b><span>in HBAR during the last 3 weeks</span></div>
+      <div class="stat reveal d2"><b data-count="3">0</b><span>fields to set up a goal</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">How it works</div>
+      <h2 class="serif">Set it once. <em>It handles the rest.</em></h2>
+      <p>Like a target-date fund, shrunk down to one personal goal.</p>
+    </div>
+    <div class="steps">
+      <div class="step reveal">
+        <div class="num serif">01</div>
+        <h3>Name the goal</h3>
+        <p>What, how much, by when. Choose how much growth you want early on.</p>
+        <div class="form-mini"><div><span>Goal</span>Laptop</div><div><span>Amount</span>400 USDC</div><div><span>By</span>15 March</div></div>
+      </div>
+      <div class="step reveal d1">
+        <div class="num serif">02</div>
+        <h3>The agent runs the plan</h3>
+        <p>It saves weekly, holds HBAR for growth, and shifts to USDC as the date nears.</p>
+        <div class="glide" id="glide"></div>
+      </div>
+      <div class="step reveal d2">
+        <div class="num serif">03</div>
+        <h3>One line tells you</h3>
+        <p>On track, ahead, or behind by an exact amount. Every action is one plain sentence.</p>
+        <div class="tick">Moved 20 USDC from HBAR to USDC because the goal is 6 weeks away. On track.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="name" style="background:var(--bg-2)">
+  <div class="wrap ens-grid">
+    <div class="reveal">
+      <div class="eyebrow">Chip in by name</div>
+      <h2 class="serif">Mum doesn't need an address. <em>Just the name.</em></h2>
+      <p style="color:var(--muted);font-size:19px">Every jar gets an ENS name. Anyone can type it, see the progress and add money with a note. The agent folds the gift into the plan, and the weekly amount goes down.</p>
+    </div>
+    <div class="search reveal d1" id="ens">
+      <div class="search-box mono"><span id="typed"></span><span class="caret"></span></div>
+      <div class="resolved" id="resolved">
+        <div class="rec"><span>description</span><span>Laptop by 15 Mar 2027</span></div>
+        <div class="rec"><span>goal.target</span><span>400 USDC</span></div>
+        <div class="rec"><span>hedera.account</span><span class="mono">0.0.11762167</span></div>
+        <div class="rec"><span>hedera.topic</span><span class="mono">0.0.11762168</span></div>
+      </div>
+      <div class="gift">🎁 <b>Mum added 10 USDC:</b> "Happy birthday". You now save 27 USDC a week instead of 29.</div>
+    </div>
+  </div>
+</section>
+
+<section id="trust">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">Safety</div>
+      <h2 class="serif">The AI explains. <em>Code moves the money.</em></h2>
+      <p>Every decision follows fixed rules in plain code and is published on Hedera, so anyone can check what the agent did and why.</p>
+    </div>
+    <div class="trust-grid">
+      <div class="guards reveal">
+        <div class="eyebrow">Checked before every trade</div>
+        <ul>
+          <li>Only HBAR and USDC, nothing else</li>
+          <li>Never more than 25% of the jar in one trade</li>
+          <li>Never more than 1% price slippage, so thin markets get split into small trades</li>
+          <li>No HBAR bought in the last three weeks</li>
+          <li>Money only ever moves into the jar itself</li>
+        </ul>
+      </div>
+      <div class="log mono reveal d1">
+<pre><span class="c">// one record per decision, on the jar's Hedera topic</span>
+{
+  <span class="k">"goal"</span>: <span class="s">"laptop-pranav.goaljar.eth"</span>,
+  <span class="k">"inputs"</span>: { <span class="k">"price"</span>: 0.181, <span class="k">"avg7"</span>: 0.193, <span class="k">"weeksLeft"</span>: 6 },
+  <span class="k">"plan"</span>:   { <span class="k">"glide"</span>: 0.14, <span class="k">"target"</span>: 0.14, <span class="k">"actual"</span>: 0.22 },
+  <span class="k">"action"</span>: { <span class="k">"type"</span>: <span class="s">"sell_hbar"</span>, <span class="k">"usdc"</span>: 20 },
+  <span class="k">"guard"</span>:  { <span class="k">"result"</span>: <span class="s">"pass"</span>, <span class="k">"slippage"</span>: 0.004 }
+}</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:20px">
+  <div class="wrap who">
+    <div class="reveal"><h3 class="serif">For savers</h3><p>Students and young earners saving for one real thing. No charts, no trading, one status line.</p></div>
+    <div class="reveal d1"><h3 class="serif">For family</h3><p>Help with the actual goal, not a loose transfer. Type a name, add a note, done.</p></div>
+    <div class="reveal d2"><h3 class="serif">For skeptics</h3><p>Every decision, input and safety check is public on Hedera. Nothing to take on trust.</p></div>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="wrap">
+    <h2 class="serif split">Start your <em>jar.</em></h2>
+    <p class="reveal">Three fields. Under a minute. Testnet only, no real money.</p>
+    <a class="btn btn-primary reveal d1" data-app href="#">Start my jar <span class="arrow">→</span></a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Goal Jar · built for ETHGlobal Agentic Markets</span>
+    <span>Hedera testnet · SaucerSwap · ENSv2 on Sepolia</span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const APP = new URLSearchParams(location.search).get("app") || "http://localhost:3000";
+  document.querySelectorAll("[data-app]").forEach((a) => (a.href = APP));
+
+  // nav border on scroll
+  const nav = document.getElementById("nav");
+  addEventListener("scroll", () => nav.classList.toggle("scrolled", scrollY > 8), { passive: true });
+
+  // split headings into words for a staggered rise
+  document.querySelectorAll(".split").forEach((el) => {
+    const walk = (node) => {
+      [...node.childNodes].forEach((n) => {
+        if (n.nodeType === 3) {
+          const frag = document.createDocumentFragment();
+          n.textContent.split(/(\s+)/).forEach((t) => {
+            if (!t.trim()) return frag.append(t);
+            const w = document.createElement("span"); w.className = "w";
+            const s = document.createElement("span"); s.textContent = t; w.append(s); frag.append(w);
+          });
+          n.replaceWith(frag);
+        } else walk(n);
+      });
+    };
+    walk(el);
+    el.querySelectorAll(".w > span").forEach((s, i) => (s.style.transitionDelay = `${i * 70}ms`));
+  });
+
+  // glide bars
+  const glide = document.getElementById("glide");
+  for (let i = 0; i < 14; i++) {
+    const b = document.createElement("i");
+    const share = Math.max(0, (11 - i) / 11);
+    b.style.height = `${Math.max(4, share * 100)}%`;
+    b.style.transitionDelay = `${i * 50}ms`;
+    glide.append(b);
+  }
+
+  // count-up stats
+  const countUp = (el) => {
+    const to = +el.dataset.count, suf = el.dataset.suffix || "";
+    if (reduce || to === 0) return (el.textContent = to + suf);
+    const t0 = performance.now();
+    const tick = (t) => {
+      const p = Math.max(0, Math.min(1, (t - t0) / 1400)), e = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(to * e) + suf;
+      if (p < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  };
+
+  // reveal on scroll
+  const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add("in");
+    e.target.querySelectorAll?.("[data-count]").forEach(countUp);
+    if (e.target.matches("[data-count]")) countUp(e.target);
+    if (e.target.id === "ens") typeName();
+    io.unobserve(e.target);
+  }), { threshold: 0.2, rootMargin: "0px 0px -8% 0px" });
+  document.querySelectorAll(".reveal, .split, .stat, #problem, .step").forEach((el) => io.observe(el));
+  document.querySelectorAll(".stat b").forEach((b) => io.observe(b));
+
+  // ENS typing
+  let typed = false;
+  function typeName() {
+    if (typed) return; typed = true;
+    const name = "laptop-pranav.goaljar.eth", out = document.getElementById("typed");
+    if (reduce) { out.textContent = name; document.getElementById("resolved").classList.add("show"); return; }
+    let i = 0;
+    const step = () => {
+      out.textContent = name.slice(0, ++i);
+      if (i < name.length) setTimeout(step, 55 + Math.random() * 60);
+      else setTimeout(() => document.getElementById("resolved").classList.add("show"), 350);
+    };
+    setTimeout(step, 400);
+  }
+
+  // hero: a jar running on fast-forward
+  const feed = document.getElementById("feed");
+  const $ = (id) => document.getElementById(id);
+  const events = [
+    { ic: "＋", t: "Saved 29 USDC from your weekly auto-save.", s: 29, h: 50 },
+    { ic: "↗", t: "HBAR is 6% below its weekly average, so I bought a little extra.", s: 58, h: 56 },
+    { ic: "🎁", t: 'Mum added 10 USDC: "Happy birthday".', s: 97, h: 48 },
+    { ic: "🛡", t: "Moved 20 USDC from HBAR to USDC because the goal is 6 weeks away.", s: 210, h: 24 },
+    { ic: "🔒", t: "Everything is in USDC now. The amount is locked in.", s: 400, h: 0 },
+  ];
+  let k = 0, shown = 0;
+  const animateNum = (el, from, to, suffix = "") => {
+    if (reduce) return (el.textContent = to + suffix);
+    const t0 = performance.now();
+    const f = (t) => { const p = Math.max(0, Math.min(1, (t - t0) / 900)), e = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(from + (to - from) * e) + suffix; if (p < 1) requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  };
+  function next() {
+    const ev = events[k % events.length];
+    if (k % events.length === 0) { feed.innerHTML = ""; shown = 0; }
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="ic">${ev.ic}</span><span>${ev.t}<small>proof on HashScan</small></span>`;
+    feed.prepend(li);
+    if (feed.children.length > 3) feed.lastElementChild.remove();
+    animateNum($("saved"), shown, ev.s); shown = ev.s;
+    $("savedBar").style.width = `${(ev.s / 400) * 100}%`;
+    $("hbarBar").style.width = `${ev.h}%`;
+    $("hbarPct").textContent = `${ev.h}%`;
+    $("worst").textContent = `${Math.round(ev.s * (1 - 0.3 * ev.h / 100))} USDC`;
+    $("weeks").textContent = [14, 12, 9, 6, 2][k % events.length];
+    k++;
+  }
+  next();
+  setInterval(next, reduce ? 6000 : 3200);
+})();
+</script>
+</body>
+</html>
