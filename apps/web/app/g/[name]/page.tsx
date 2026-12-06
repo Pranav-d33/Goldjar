@@ -1,5 +1,6 @@
 "use client";
 import { use } from "react";
+import Link from "next/link";
 import { type GoalView } from "../../../lib/api";
 import { useGoal } from "../../../lib/useGoal";
 import { Feed, Progress, StatusLine } from "../../../components/ui";
@@ -35,6 +36,14 @@ export default function PublicGoal({ params }: { params: Promise<{ name: string 
       <section className="card space-y-4">
         <h2 className="font-semibold">Recent activity</h2>
         <Feed items={g.feed.slice(0, 8)} demo={g.demo} />
+      </section>
+
+      <section className="card flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="font-semibold">Saving for something yourself?</p>
+          <p className="text-sm text-muted">Start a jar in under a minute. No wallet needed.</p>
+        </div>
+        <Link href="/new" className="btn">Start my own jar</Link>
       </section>
 
       <p className="px-1 text-xs text-muted">

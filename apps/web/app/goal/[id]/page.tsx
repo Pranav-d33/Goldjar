@@ -1,10 +1,11 @@
 "use client";
-import { use, useState } from "react";
+import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { api, usd, type GoalView } from "../../../lib/api";
 import { useGoal } from "../../../lib/useGoal";
 import { Feed, Line, Mix, Progress, StatusLine } from "../../../components/ui";
 import { Contribute, Copy } from "../../../components/contribute";
+import { rememberJar } from "../../../lib/myJars";
 
 type Backtest = { source: string; points: { week: number; withShift: number; withoutShift: number }[]; worstWeekWith: number; worstWeekWithout: number; paidWith: number; paidWithout: number };
 
@@ -13,6 +14,7 @@ export default function GoalPage({ params }: { params: Promise<{ id: string }> }
   const { goal: g, setGoal, error } = useGoal(`/goals/${id}`);
   const [bt, setBt] = useState<Backtest | null>(null);
   const [busy, setBusy] = useState("");
+  useEffect(() => { if (g) rememberJar({ id: g.id, label: g.label, ensName: g.ensName, createdAt: Date.now() }); }, [g?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (error && !g) return <p className="card text-warn">{error}</p>;
   if (!g) return <p className="card text-muted">Loading your jar…</p>;
