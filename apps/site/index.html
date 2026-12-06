@@ -4,6 +4,8 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Goal Jar — save for one thing, by one date</title>
+<!-- After deploying apps/web, put its URL here so every "Start my jar" button opens it. -->
+<meta name="goaljar-app" content="http://localhost:3000" />
 <meta name="description" content="A savings jar run by an agent: growth early, safe before the date. Family chips in by name." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -24,7 +26,6 @@
     --rust: #a5492a;
     --shadow: 0 1px 0 rgba(23, 22, 15, 0.04), 0 12px 40px -12px rgba(23, 22, 15, 0.18);
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
-    --app: "http://localhost:3000";
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
@@ -405,7 +406,8 @@
 <script>
 (() => {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const APP = new URLSearchParams(location.search).get("app") || "http://localhost:3000";
+  const APP = new URLSearchParams(location.search).get("app")
+    || document.querySelector('meta[name="goaljar-app"]').content;
   document.querySelectorAll("[data-app]").forEach((a) => (a.href = APP));
 
   // nav border on scroll
